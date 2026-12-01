@@ -1,0 +1,23 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, sans-serif; background: #f8f9fa; color: #212529; line-height: 1.6; }
+header { background: #343a40; color: #fff; padding: 1rem 2rem; }
+header h1 a { color: #fff; text-decoration: none; }
+header .tagline { font-size: 0.875rem; color: #adb5bd; margin-top: 0.25rem; }
+main { max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+footer { text-align: center; padding: 2rem; color: #6c757d; font-size: 0.875rem; }
+section { margin-bottom: 2rem; background: #fff; border-radius: 8px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+h2 { margin-bottom: 1rem; color: #343a40; }
+h3 { margin: 1rem 0 0.5rem; color: #495057; }
+label { display: block; margin-bottom: 0.5rem; font-weight: 600; }
+select { padding: 0.5rem; border: 1px solid #ced4da; border-radius: 4px; font-size: 1rem; min-width: 200px; }
+button { margin-top: 0.75rem; padding: 0.5rem 1.25rem; background: #0d6efd; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 1rem; }
+button:hover { background: #0b5ed7; }
+.note { margin-top: 0.75rem; font-size: 0.875rem; color: #6c757d; }
+.demo-list { list-style: none; }
+.demo-list li { padding: 0.5rem 0; border-bottom: 1px solid #dee2e6; }
+.demo-list li:last-child { border-bottom: none; }
+.demo-list a { color: #0d6efd; text-decoration: none; }
+.demo-list a:hover { text-decoration: underline; }
+.demo-detail ol, .demo-detail ul { padding-left: 1.5rem; margin-bottom: 1rem; }
+.demo-detail li { margin-bottom: 0.25rem; }
+article.demo-detail p { margin-bottom: 0.5rem; }

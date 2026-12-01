@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="generator">
+  <h2>Generate a New Demo Scenario</h2>
+  <form method="post" action="/api/v1/demos">
+    <label for="industry">Select Industry:</label>
+    <select name="industry" id="industry">
+      {% for ind in industries %}
+      <option value="{{ ind.id if ind.id is defined else ind['id'] }}">
+        {{ ind.name if ind.name is defined else ind['name'] }}
+      </option>
+      {% endfor %}
+    </select>
+    <input type="hidden" name="num_steps" value="5">
+    <button type="submit">Generate Scenario</button>
+  </form>
+  <p class="note">Note: Form submission calls the JSON API. Use the API directly for programmatic access.</p>
+</section>
+
+<section class="demos">
+  <h2>Saved Demo Scenarios</h2>
+  {% if demos %}
+  <ul class="demo-list">
+    {% for demo in demos %}
+    <li>
+      <a href="/demos/{{ demo.demo_id if demo.demo_id is defined else demo['demo_id'] }}">
+        {{ demo.fictional_company if demo.fictional_company is defined else demo['fictional_company'] }}
+        ({{ demo.industry if demo.industry is defined else demo['industry'] }})
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>No demo scenarios yet. Generate one above!</p>
+  {% endif %}
+</section>
+{% endblock %}
