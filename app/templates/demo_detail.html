@@ -1,33 +1,79 @@
 {% extends "base.html" %}
 {% block content %}
 <article class="demo-detail">
-  <h2>{{ demo.fictional_company if demo.fictional_company is defined else demo['fictional_company'] }}</h2>
+  <div class="company-banner">
+    <div>
+      <span class="eyebrow">Fictional Organization</span>
+      <h2>{{ demo.fictional_company if demo.fictional_company is defined else demo['fictional_company'] }}</h2>
+    </div>
+    <span class="badge-synthetic">100% Synthetic &amp; Fictional</span>
+  </div>
+
   <p><strong>Industry:</strong> {{ demo.industry if demo.industry is defined else demo['industry'] }}</p>
   <p><strong>Generated:</strong> {{ demo.created_at if demo.created_at is defined else demo['created_at'] }}</p>
   <p><strong>Synthetic data:</strong> All personas and scenarios are 100% fictional.</p>
 
   <h3>Personas</h3>
-  <ul>
+  <ul class="persona-cards">
     {% set personas = demo.personas if demo.personas is defined else demo['personas'] %}
     {% for persona in personas %}
-    <li>
+    <li class="persona-card">
       {% if persona is mapping %}
-        <strong>{{ persona['name'] }}</strong> — {{ persona['role'] }}
+        <strong class="persona-name">{{ persona['name'] }}</strong> — <span class="persona-role">{{ persona['role'] }}</span>
       {% else %}
-        <strong>{{ persona.name }}</strong> — {{ persona.role }}
+        <strong class="persona-name">{{ persona.name }}</strong> — <span class="persona-role">{{ persona.role }}</span>
       {% endif %}
     </li>
     {% endfor %}
   </ul>
 
-  <h3>Scenario Steps</h3>
-  <ol>
-    {% set steps = demo.scenario_steps if demo.scenario_steps is defined else demo['scenario_steps'] %}
+  <h3>Scenario Steps — Live Presenter Walkthrough</h3>
+  {% set steps = demo.scenario_steps if demo.scenario_steps is defined else demo['scenario_steps'] %}
+  <div class="stepper-panel">
+    <div class="stepper-header">
+      <span id="detail-step-counter" class="step-counter">Step 1 of {{ steps | length }}</span>
+    </div>
+    <div id="detail-active-step-card" class="active-step-card">
+      <p id="detail-active-step-text">{{ steps[0] if steps else 'No steps available.' }}</p>
+    </div>
+    <div class="stepper-controls">
+      <button type="button" id="detail-prev-btn" class="btn-secondary" onclick="changeDetailStep(-1)">← Previous Step</button>
+      <button type="button" id="detail-next-btn" class="btn-primary" onclick="changeDetailStep(1)">Next Step →</button>
+      <button type="button" id="detail-reset-btn" class="btn-ghost" onclick="setDetailStep(0)">Reset Script</button>
+    </div>
+  </div>
+
+  <ol id="detail-step-list" class="step-list">
     {% for step in steps %}
-    <li>{{ step }}</li>
+    <li class="step-item {% if loop.first %}active-step{% endif %}" onclick="setDetailStep({{ loop.index0 }})">{{ step }}</li>
     {% endfor %}
   </ol>
 
-  <p><a href="/">← Back to Demo Studio</a></p>
+  <p class="back-link"><a href="/">← Back to Demo Studio</a></p>
 </article>
+
+<script>
+  const detailSteps = [
+    {% for step in steps %}
+      {{ step | tojson }}{% if not loop.last %},{% endif %}
+    {% endfor %}
+  ];
+  let detailStepIdx = 0;
+
+  function setDetailStep(idx) {
+    if (!detailSteps.length) return;
+    if (idx < 0) idx = 0;
+    if (idx >= detailSteps.length) idx = detailSteps.length - 1;
+    detailStepIdx = idx;
+    document.getElementById('detail-step-counter').textContent = `Step ${detailStepIdx + 1} of ${detailSteps.length}`;
+    document.getElementById('detail-active-step-text').textContent = detailSteps[detailStepIdx];
+    document.querySelectorAll('#detail-step-list .step-item').forEach((el, i) => {
+      el.classList.toggle('active-step', i === detailStepIdx);
+    });
+  }
+
+  function changeDetailStep(delta) {
+    setDetailStep(detailStepIdx + delta);
+  }
+</script>
 {% endblock %}

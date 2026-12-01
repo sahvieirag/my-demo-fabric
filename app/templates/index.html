@@ -1,37 +1,324 @@
 {% extends "base.html" %}
 {% block content %}
 <section class="generator">
-  <h2>Generate a New Demo Scenario</h2>
-  <form method="post" action="/api/v1/demos">
-    <label for="industry">Select Industry:</label>
-    <select name="industry" id="industry">
-      {% for ind in industries %}
-      <option value="{{ ind.id if ind.id is defined else ind['id'] }}">
-        {{ ind.name if ind.name is defined else ind['name'] }}
-      </option>
-      {% endfor %}
-    </select>
-    <input type="hidden" name="num_steps" value="5">
-    <button type="submit">Generate Scenario</button>
+  <div class="section-header">
+    <h2>1. Pick an Industry Card</h2>
+    <span class="badge-synthetic">100% Synthetic &amp; Fictional</span>
+  </div>
+  <p class="subtitle">Choose an industry vertical below, then click <strong>Generate Demo with Gemini</strong> to create and present a live synthetic customer scenario.</p>
+
+  <div class="industry-grid" role="radiogroup" aria-label="Select Industry Card">
+    {% for ind in industries %}
+    {% set ind_id = ind.id if ind.id is defined else ind['id'] %}
+    {% set ind_name = ind.name if ind.name is defined else ind['name'] %}
+    {% set ind_desc = ind.description if ind.description is defined else ind.get('description', 'Synthetic industry template') %}
+    {% set ind_personas = ind.sample_personas if ind.sample_personas is defined else ind.get('sample_personas', []) %}
+    {% set ind_themes = ind.sample_scenario_themes if ind.sample_scenario_themes is defined else ind.get('sample_scenario_themes', []) %}
+    <div class="industry-card {% if loop.first %}selected{% endif %}"
+         data-industry="{{ ind_id }}"
+         tabindex="0"
+         role="radio"
+         aria-checked="{{ 'true' if loop.first else 'false' }}"
+         onclick="selectIndustryCard('{{ ind_id }}')"
+         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectIndustryCard('{{ ind_id }}');}">
+      <div class="card-top">
+        <h3>{{ ind_name }}</h3>
+        <span class="industry-tag">{{ ind_id }}</span>
+      </div>
+      <p class="card-desc">{{ ind_desc }}</p>
+      {% if ind_personas %}
+      <div class="card-meta">
+        <strong>Sample Personas:</strong> {{ ind_personas | join(', ') }}
+      </div>
+      {% endif %}
+      {% if ind_themes %}
+      <div class="card-meta">
+        <strong>Themes:</strong> {{ ind_themes | join(' • ') }}
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <form id="demo-generate-form" method="post" action="/api/v1/demos" onsubmit="handleGenerateDemo(event)">
+    <div class="form-controls">
+      <div class="control-group">
+        <label for="industry">Selected Industry:</label>
+        <select name="industry" id="industry" onchange="selectIndustryCard(this.value)">
+          {% for ind in industries %}
+          <option value="{{ ind.id if ind.id is defined else ind['id'] }}">
+            {{ ind.name if ind.name is defined else ind['name'] }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="control-group">
+        <label for="num_steps">Scenario Steps:</label>
+        <input type="number" name="num_steps" id="num_steps" value="5" min="1" max="10">
+      </div>
+      <button type="submit" id="generate-btn" class="btn-primary">Generate Demo with Gemini</button>
+    </div>
+    <p id="generate-status" class="status-msg" aria-live="polite"></p>
   </form>
-  <p class="note">Note: Form submission calls the JSON API. Use the API directly for programmatic access.</p>
+</section>
+
+{% set initial_demo = demos[0] if demos else None %}
+<section id="live-studio" class="live-studio">
+  <div class="section-header">
+    <h2>2. Live Presentation Studio — Fictional Company, Personas &amp; Script Stepper</h2>
+    <span class="badge-synthetic">Fictional-Only Guard Verified</span>
+  </div>
+
+  <div id="studio-empty" class="studio-empty" {% if initial_demo %}style="display:none;"{% endif %}>
+    <p>Pick an industry card above and click <strong>Generate Demo with Gemini</strong> (or select a saved scenario below) to inspect the fictional company, personas, and step through the demo script live.</p>
+  </div>
+
+  <div id="studio-content" class="studio-content" {% if not initial_demo %}style="display:none;"{% endif %}>
+    <div class="company-banner">
+      <div>
+        <span class="eyebrow">Fictional Organization</span>
+        <h3 id="studio-company">
+          {% if initial_demo %}
+            {{ initial_demo.fictional_company if initial_demo.fictional_company is defined else initial_demo['fictional_company'] }}
+          {% else %}
+            Synthetic Horizon Corp
+          {% endif %}
+        </h3>
+      </div>
+      <div class="company-meta">
+        <span class="industry-pill" id="studio-industry">
+          {% if initial_demo %}
+            {{ initial_demo.industry if initial_demo.industry is defined else initial_demo['industry'] }}
+          {% else %}
+            retail
+          {% endif %}
+        </span>
+        <a id="studio-detail-link"
+           class="detail-link"
+           href="{% if initial_demo %}/demos/{{ initial_demo.demo_id if initial_demo.demo_id is defined else initial_demo['demo_id'] }}{% else %}#{% endif %}">
+          Open Permalink →
+        </a>
+      </div>
+    </div>
+
+    <div class="studio-columns">
+      <div class="personas-panel">
+        <h4>Fictional Personas</h4>
+        <ul id="studio-personas" class="persona-cards">
+          {% if initial_demo %}
+            {% set init_personas = initial_demo.personas if initial_demo.personas is defined else initial_demo['personas'] %}
+            {% for persona in init_personas %}
+            <li class="persona-card">
+              {% if persona is mapping %}
+                <strong class="persona-name">{{ persona['name'] }}</strong>
+                <span class="persona-role">{{ persona['role'] }}</span>
+              {% else %}
+                <strong class="persona-name">{{ persona.name }}</strong>
+                <span class="persona-role">{{ persona.role }}</span>
+              {% endif %}
+            </li>
+            {% endfor %}
+          {% endif %}
+        </ul>
+      </div>
+
+      <div class="stepper-panel">
+        <div class="stepper-header">
+          <h4>Live Demo Script Walkthrough</h4>
+          <span id="step-counter" class="step-counter">Step 1</span>
+        </div>
+
+        <div id="active-step-card" class="active-step-card">
+          <p id="active-step-text">
+            {% if initial_demo %}
+              {% set init_steps = initial_demo.scenario_steps if initial_demo.scenario_steps is defined else initial_demo['scenario_steps'] %}
+              {{ init_steps[0] if init_steps else 'No steps available.' }}
+            {% else %}
+              Click "Generate Demo with Gemini" to load interactive scenario steps.
+            {% endif %}
+          </p>
+        </div>
+
+        <div class="stepper-controls">
+          <button type="button" id="prev-step-btn" class="btn-secondary" onclick="changeStep(-1)">← Previous Step</button>
+          <button type="button" id="next-step-btn" class="btn-primary" onclick="changeStep(1)">Next Step →</button>
+          <button type="button" id="reset-step-btn" class="btn-ghost" onclick="setStep(0)">Reset Script</button>
+        </div>
+
+        <ol id="studio-steps" class="step-list">
+          {% if initial_demo %}
+            {% set init_steps = initial_demo.scenario_steps if initial_demo.scenario_steps is defined else initial_demo['scenario_steps'] %}
+            {% for step in init_steps %}
+            <li class="step-item {% if loop.first %}active-step{% endif %}" onclick="setStep({{ loop.index0 }})">
+              {{ step }}
+            </li>
+            {% endfor %}
+          {% endif %}
+        </ol>
+      </div>
+    </div>
+  </div>
 </section>
 
 <section class="demos">
   <h2>Saved Demo Scenarios</h2>
   {% if demos %}
-  <ul class="demo-list">
+  <ul class="demo-list" id="saved-demo-list">
     {% for demo in demos %}
+    {% set d_id = demo.demo_id if demo.demo_id is defined else demo['demo_id'] %}
+    {% set d_comp = demo.fictional_company if demo.fictional_company is defined else demo['fictional_company'] %}
+    {% set d_ind = demo.industry if demo.industry is defined else demo['industry'] %}
     <li>
-      <a href="/demos/{{ demo.demo_id if demo.demo_id is defined else demo['demo_id'] }}">
-        {{ demo.fictional_company if demo.fictional_company is defined else demo['fictional_company'] }}
-        ({{ demo.industry if demo.industry is defined else demo['industry'] }})
+      <a href="/demos/{{ d_id }}">
+        <strong>{{ d_comp }}</strong> ({{ d_ind }})
       </a>
     </li>
     {% endfor %}
   </ul>
   {% else %}
-  <p>No demo scenarios yet. Generate one above!</p>
+  <p id="no-demos-msg">No demo scenarios yet. Pick an industry card and click "Generate Demo with Gemini" above!</p>
   {% endif %}
 </section>
+
+<script>
+  let currentSteps = [
+    {% if initial_demo %}
+      {% set init_steps = initial_demo.scenario_steps if initial_demo.scenario_steps is defined else initial_demo['scenario_steps'] %}
+      {% for step in init_steps %}
+        {{ step | tojson }}{% if not loop.last %},{% endif %}
+      {% endfor %}
+    {% endif %}
+  ];
+  let currentStepIndex = 0;
+
+  function selectIndustryCard(industryId) {
+    const selectEl = document.getElementById('industry');
+    if (selectEl) {
+      selectEl.value = industryId;
+    }
+    document.querySelectorAll('.industry-card').forEach((card) => {
+      const active = card.getAttribute('data-industry') === industryId;
+      card.classList.toggle('selected', active);
+      card.setAttribute('aria-checked', active ? 'true' : 'false');
+    });
+  }
+
+  function renderStepper() {
+    const counterEl = document.getElementById('step-counter');
+    const activeTextEl = document.getElementById('active-step-text');
+    const stepItems = document.querySelectorAll('#studio-steps .step-item');
+    const prevBtn = document.getElementById('prev-step-btn');
+    const nextBtn = document.getElementById('next-step-btn');
+
+    if (!currentSteps.length) {
+      if (counterEl) counterEl.textContent = 'Step 0 of 0';
+      if (activeTextEl) activeTextEl.textContent = 'No steps loaded.';
+      return;
+    }
+    if (currentStepIndex < 0) currentStepIndex = 0;
+    if (currentStepIndex >= currentSteps.length) currentStepIndex = currentSteps.length - 1;
+
+    if (counterEl) {
+      counterEl.textContent = `Step ${currentStepIndex + 1} of ${currentSteps.length}`;
+    }
+    if (activeTextEl) {
+      activeTextEl.textContent = currentSteps[currentStepIndex];
+    }
+    stepItems.forEach((item, idx) => {
+      item.classList.toggle('active-step', idx === currentStepIndex);
+    });
+    if (prevBtn) prevBtn.disabled = currentStepIndex === 0;
+    if (nextBtn) nextBtn.disabled = currentStepIndex === currentSteps.length - 1;
+  }
+
+  function setStep(idx) {
+    currentStepIndex = idx;
+    renderStepper();
+  }
+
+  function changeStep(delta) {
+    setStep(currentStepIndex + delta);
+  }
+
+  function loadDemoIntoStudio(demo) {
+    const emptyEl = document.getElementById('studio-empty');
+    const contentEl = document.getElementById('studio-content');
+    if (emptyEl) emptyEl.style.display = 'none';
+    if (contentEl) contentEl.style.display = 'block';
+
+    document.getElementById('studio-company').textContent = demo.fictional_company || 'Synthetic Enterprise';
+    document.getElementById('studio-industry').textContent = demo.industry || 'retail';
+    const detailLink = document.getElementById('studio-detail-link');
+    if (detailLink && demo.demo_id) {
+      detailLink.href = `/demos/${demo.demo_id}`;
+    }
+
+    const personasEl = document.getElementById('studio-personas');
+    personasEl.innerHTML = '';
+    (demo.personas || []).forEach((p) => {
+      const li = document.createElement('li');
+      li.className = 'persona-card';
+      const nameEl = document.createElement('strong');
+      nameEl.className = 'persona-name';
+      nameEl.textContent = p.name || 'Synthetic Persona';
+      const roleEl = document.createElement('span');
+      roleEl.className = 'persona-role';
+      roleEl.textContent = p.role || 'Role';
+      li.appendChild(nameEl);
+      li.appendChild(roleEl);
+      personasEl.appendChild(li);
+    });
+
+    currentSteps = Array.isArray(demo.scenario_steps) ? demo.scenario_steps : [];
+    currentStepIndex = 0;
+
+    const stepsListEl = document.getElementById('studio-steps');
+    stepsListEl.innerHTML = '';
+    currentSteps.forEach((stepText, idx) => {
+      const li = document.createElement('li');
+      li.className = 'step-item' + (idx === 0 ? ' active-step' : '');
+      li.textContent = stepText;
+      li.onclick = () => setStep(idx);
+      stepsListEl.appendChild(li);
+    });
+
+    renderStepper();
+  }
+
+  async function handleGenerateDemo(event) {
+    event.preventDefault();
+    const industry = document.getElementById('industry').value;
+    const numSteps = parseInt(document.getElementById('num_steps').value || '5', 10);
+    const btn = document.getElementById('generate-btn');
+    const statusEl = document.getElementById('generate-status');
+
+    btn.disabled = true;
+    btn.textContent = 'Generating with Gemini...';
+    statusEl.textContent = 'Calling Vertex AI Gemini with fictional-only guard...';
+
+    try {
+      const resp = await fetch('/api/v1/demos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ industry: industry, num_steps: numSteps })
+      });
+      if (!resp.ok) {
+        const errData = await resp.json().catch(() => ({}));
+        throw new Error(errData.detail || `HTTP ${resp.status}`);
+      }
+      const demo = await resp.json();
+      loadDemoIntoStudio(demo);
+      statusEl.textContent = `Generated fictional scenario for ${demo.fictional_company} (${demo.industry}).`;
+    } catch (err) {
+      statusEl.textContent = `Could not generate scenario: ${err.message}`;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Generate Demo with Gemini';
+    }
+  }
+
+  if (currentSteps.length > 0) {
+    renderStepper();
+  }
+</script>
 {% endblock %}

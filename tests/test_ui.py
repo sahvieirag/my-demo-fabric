@@ -14,7 +14,8 @@ async def test_index_loads():
             resp = await ac.get("/")
     assert resp.status_code == 200
     assert "Demo Studio" in resp.text
-    assert "industry" in resp.text.lower() or "Industry" in resp.text
+    assert "Generate Demo with Gemini" in resp.text
+    assert "industry-card" in resp.text
 
 
 @pytest.mark.asyncio
@@ -24,19 +25,19 @@ async def test_index_shows_industries():
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
             resp = await ac.get("/")
     assert resp.status_code == 200
-    # At least one known industry appears
     text = resp.text.lower()
-    assert "retail" in text or "healthcare" in text or "finance" in text
+    for ind in ("retail", "healthcare", "finance", "logistics"):
+        assert ind in text
 
 
 @pytest.mark.asyncio
-async def test_index_shows_saved_demos():
+async def test_index_shows_saved_demos_and_live_stepper():
     mock_demos = [{
         "demo_id": "ui-test-123",
         "industry": "finance",
         "fictional_company": "Pinnacle Financial Group",
         "personas": [{"name": "Alex Mercer", "role": "Risk Analyst"}],
-        "scenario_steps": ["Step 1"],
+        "scenario_steps": ["Step 1: Assess portfolio risk", "Step 2: Rebalance synthetic assets"],
         "synthetic_only": True,
         "created_at": "2026-12-01T00:00:00Z",
     }]
@@ -46,6 +47,9 @@ async def test_index_shows_saved_demos():
             resp = await ac.get("/")
     assert resp.status_code == 200
     assert "Pinnacle Financial Group" in resp.text
+    assert "Alex Mercer" in resp.text
+    assert "Next Step" in resp.text
+    assert "Previous Step" in resp.text
 
 
 @pytest.mark.asyncio
@@ -76,3 +80,4 @@ async def test_demo_detail_found():
     assert "Nexus Retail Group" in resp.text
     assert "Jamie Cole" in resp.text
     assert "Analyze demand" in resp.text
+    assert "Next Step" in resp.text
