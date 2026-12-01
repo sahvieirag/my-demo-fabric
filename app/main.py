@@ -1,11 +1,12 @@
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from app.routers import demos, health, industries, ui
+from app.routers import demos, export, health, industries, ui
 
 app = FastAPI(title="my-scion-fabric-serving")
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 app.include_router(health.router)
 app.include_router(industries.router, prefix="/api/v1")
 app.include_router(demos.router, prefix="/api/v1")
+app.include_router(export.router, prefix="/api/v1")
 app.include_router(ui.router)
