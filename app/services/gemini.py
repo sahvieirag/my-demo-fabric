@@ -6,7 +6,7 @@ logger = logging.getLogger(__name__)
 
 GCP_PROJECT = os.getenv("GCP_PROJECT_ID", "")
 GCP_LOCATION = os.getenv("GCP_LOCATION", "us-central1")
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-1.5-flash-002")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 
 
 def generate_demo_scenario(industry: str, num_steps: int) -> dict:
@@ -48,7 +48,6 @@ Return only valid JSON, no markdown code blocks."""
         response = model.generate_content(prompt, generation_config=config)
 
         raw = response.text.strip()
-        # Strip markdown code blocks if present
         if raw.startswith("```"):
             raw = raw.split("```")[1]
             raw = raw.removeprefix("json")
@@ -62,3 +61,40 @@ Return only valid JSON, no markdown code blocks."""
     except Exception as e:
         logger.error("Gemini generation failed: %s", e)
         raise RuntimeError(f"Demo generation service unavailable: {e}") from e
+
+
+def generate_live_insight(
+    industry: str,
+    company: str,
+    context_summary: str,
+    fallback_insight: str,
+) -> tuple[str, str]:
+    """
+    Attempt to enrich a live industry simulation with an executive insight from Vertex AI Gemini.
+    Falls back cleanly to the deterministic synthetic insight when GCP_PROJECT_ID is unset
+    or Vertex AI is unavailable (offline-safe, zero credential leakage).
+    Returns (insight_text, insight_source).
+    """
+    if not GCP_PROJECT:
+        return fallback_insight, "synthetic_engine"
+
+    try:
+        import vertexai
+        from vertexai.generative_models import GenerationConfig, GenerativeModel
+
+        vertexai.init(project=GCP_PROJECT, location=GCP_LOCATION)
+        model = GenerativeModel(GEMINI_MODEL)
+        prompt = (
+            f"You are an executive advisor for the fictional {industry} company '{company}'. "
+            "Provide a concise 2-sentence operational recommendation based on these synthetic metrics: "
+            f"{context_summary}. Use strictly fictional entities and zero real brands or PII."
+        )
+        config = GenerationConfig(temperature=0.4, max_output_tokens=160)
+        response = model.generate_content(prompt, generation_config=config)
+        text = (response.text or "").strip()
+        if text:
+            return text, f"vertex_ai:{GEMINI_MODEL}"
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Vertex AI live insight fallback triggered for %s: %s", industry, exc)
+
+    return fallback_insight, "synthetic_engine"

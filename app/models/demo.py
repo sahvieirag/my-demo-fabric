@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field, field_validator
 
-VALID_INDUSTRIES = {"retail", "healthcare", "finance", "logistics"}
+VALID_INDUSTRIES = {"retail", "healthcare", "finance", "logistics", "agribusiness"}
 
 
 class DemoRequest(BaseModel):
