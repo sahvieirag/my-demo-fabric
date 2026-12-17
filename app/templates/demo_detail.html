@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<article class="demo-detail">
+  <h2>{{ demo.fictional_company if demo.fictional_company is defined else demo['fictional_company'] }}</h2>
+  <p><strong>Industry:</strong> {{ demo.industry if demo.industry is defined else demo['industry'] }}</p>
+  <p><strong>Generated:</strong> {{ demo.created_at if demo.created_at is defined else demo['created_at'] }}</p>
+  <p><strong>Synthetic data:</strong> All personas and scenarios are 100% fictional.</p>
+
+  <h3>Personas</h3>
+  <ul>
+    {% set personas = demo.personas if demo.personas is defined else demo['personas'] %}
+    {% for persona in personas %}
+    <li>
+      {% if persona is mapping %}
+        <strong>{{ persona['name'] }}</strong> — {{ persona['role'] }}
+      {% else %}
+        <strong>{{ persona.name }}</strong> — {{ persona.role }}
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+
+  <h3>Scenario Steps</h3>
+  <ol>
+    {% set steps = demo.scenario_steps if demo.scenario_steps is defined else demo['scenario_steps'] %}
+    {% for step in steps %}
+    <li>{{ step }}</li>
+    {% endfor %}
+  </ol>
+
+  <p><a href="/">← Back to Demo Studio</a></p>
+</article>
+{% endblock %}

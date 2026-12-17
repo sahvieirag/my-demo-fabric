@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="live-catalog">
+  <div class="section-header">
+    <div>
+      <h2>Live Interactive Industry Demos</h2>
+      <p class="note">Launch real interactive demonstrations powered by synthetic data and our fail-closed fictional guardrail.</p>
+    </div>
+    <span class="badge badge-pass">100% Synthetic</span>
+  </div>
+  <div class="demo-grid">
+    {% for item in live_demos %}
+    <article class="demo-card">
+      <div class="card-top">
+        <span class="industry-pill">{{ item.industry }}</span>
+        <span class="company-tag">{{ item.fictional_company }}</span>
+      </div>
+      <h3>{{ item.title }}</h3>
+      <p class="card-headline">{{ item.headline }}</p>
+      <ul class="cap-list">
+        {% for cap in item.capabilities %}
+        <li>{{ cap }}</li>
+        {% endfor %}
+      </ul>
+      <a class="btn-launch" href="{{ item.live_url }}">Launch Live Demo →</a>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="generator">
+  <h2>Generate a Custom Demo Scenario</h2>
+  <form id="scenario-form" onsubmit="submitScenario(event)">
+    <div class="form-row">
+      <div>
+        <label for="industry">Select Industry:</label>
+        <select name="industry" id="industry">
+          {% for ind in industries %}
+          <option value="{{ ind.id if ind.id is defined else ind['id'] }}">
+            {{ ind.name if ind.name is defined else ind['name'] }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="num_steps">Scenario Steps (1–10):</label>
+        <input type="number" id="num_steps" name="num_steps" min="1" max="10" value="5">
+      </div>
+    </div>
+    <button type="submit" id="btn-generate">Generate Scenario</button>
+  </form>
+  <div id="generator-status" class="guardrail-result" hidden aria-live="polite"></div>
+</section>
+
+<section class="guardrail-tester">
+  <h2>Live Fictional-Only Guardrail Tester</h2>
+  <p class="note">Tests the fictional-only content guard in real time — no data is stored.</p>
+  <div class="guardrail-buttons">
+    <button type="button" id="btn-blocked" onclick="runGuardrailTest(this, 'Microsoft Corporation Q4 earnings report')">
+      Test Blocked Real Entity
+    </button>
+    <button type="button" id="btn-safe" onclick="runGuardrailTest(this, 'AgroVerde Horizonte cooperative Q4 harvest telemetry')">
+      Test Safe Fictional Entity
+    </button>
+  </div>
+  <div id="guardrail-result" class="guardrail-result" hidden aria-live="polite">
+    <span id="guardrail-badge" class="badge" role="status"></span>
+    <span id="guardrail-reason"></span>
+  </div>
+</section>
+
+<section class="demos">
+  <h2>Saved Demo Scenarios</h2>
+  {% if demos %}
+  <ul class="demo-list">
+    {% for demo in demos %}
+    <li>
+      <a href="/demos/{{ demo.demo_id if demo.demo_id is defined else demo['demo_id'] }}">
+        {{ demo.fictional_company if demo.fictional_company is defined else demo['fictional_company'] }}
+        ({{ demo.industry if demo.industry is defined else demo['industry'] }})
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>No saved text scenarios yet. Launch a live interactive demo above or generate a custom scenario!</p>
+  {% endif %}
+</section>
+
+<script>
+  async function submitScenario(event) {
+    event.preventDefault();
+    const btn = document.getElementById('btn-generate');
+    const statusEl = document.getElementById('generator-status');
+    const industry = document.getElementById('industry').value;
+    const numSteps = parseInt(document.getElementById('num_steps').value, 10) || 5;
+
+    btn.disabled = true;
+    btn.textContent = 'Generating…';
+    statusEl.hidden = true;
+
+    try {
+      const resp = await fetch('/api/v1/demos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ industry: industry, num_steps: numSteps }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        statusEl.innerHTML = '<span class="badge badge-blocked">ERROR</span> ' + (data.detail || 'Generation unavailable');
+      } else {
+        statusEl.innerHTML = '<span class="badge badge-pass">CREATED</span> ' +
+          '<a href="/demos/' + encodeURIComponent(data.demo_id) + '">Open ' +
+          data.fictional_company + ' (' + data.industry + ') →</a>';
+      }
+      statusEl.hidden = false;
+    } catch (_err) {
+      statusEl.innerHTML = '<span class="badge badge-error">⚠</span> Unable to reach scenario generator API.';
+      statusEl.hidden = false;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Generate Scenario';
+    }
+  }
+
+  async function runGuardrailTest(clickedBtn, text) {
+    const allBtns = document.querySelectorAll('.guardrail-buttons button');
+    const resultDiv = document.getElementById('guardrail-result');
+    const badgeEl = document.getElementById('guardrail-badge');
+    const reasonEl = document.getElementById('guardrail-reason');
+
+    allBtns.forEach(function(b) { b.disabled = true; });
+    clickedBtn.textContent = clickedBtn.textContent.trim() + ' ⧗';
+
+    resultDiv.hidden = true;
+    badgeEl.className = 'badge';
+    badgeEl.textContent = '';
+    reasonEl.textContent = '';
+
+    try {
+      const resp = await fetch('/api/v1/guardrail/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: text }),
+      });
+
+      if (!resp.ok) {
+        throw new Error('Non-OK response: ' + resp.status);
+      }
+
+      const data = await resp.json();
+
+      if (data.allowed === false) {
+        badgeEl.className = 'badge badge-blocked';
+        badgeEl.textContent = 'BLOCKED';
+      } else {
+        badgeEl.className = 'badge badge-pass';
+        badgeEl.textContent = 'PASS';
+      }
+      reasonEl.textContent = ' ' + (data.reason || '');
+      resultDiv.hidden = false;
+    } catch (_err) {
+      badgeEl.className = 'badge badge-error';
+      badgeEl.textContent = '⚠';
+      reasonEl.textContent = ' Unable to reach guardrail service';
+      resultDiv.hidden = false;
+    } finally {
+      allBtns.forEach(function(b) { b.disabled = false; });
+      document.getElementById('btn-blocked').textContent = 'Test Blocked Real Entity';
+      document.getElementById('btn-safe').textContent = 'Test Safe Fictional Entity';
+    }
+  }
+</script>
+{% endblock %}

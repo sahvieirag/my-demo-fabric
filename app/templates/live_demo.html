@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+{% block content %}
+<nav class="live-nav" aria-label="Industry demos">
+  <a href="/">← Demo Studio</a>
+  <div class="live-nav-links">
+    {% for item in all_live_demos %}
+    <a href="{{ item.live_url }}" class="{% if item.industry == demo_meta.industry %}active{% endif %}">
+      {{ item.industry | capitalize }}
+    </a>
+    {% endfor %}
+  </div>
+</nav>
+
+<section class="live-hero">
+  <div class="card-top">
+    <span class="industry-pill">{{ demo_meta.industry }}</span>
+    <span class="badge badge-pass">Synthetic Live Workbench</span>
+  </div>
+  <h2>{{ demo_meta.fictional_company }} — {{ demo_meta.title }}</h2>
+  <p class="note">{{ demo_meta.headline }}</p>
+</section>
+
+<div class="workbench-grid">
+  <section class="workbench-controls">
+    <h3>Interactive Simulator</h3>
+    {% if demo_meta.industry == "retail" %}
+    <form id="sim-form" onsubmit="runSimulation(event)">
+      <label for="sku_id">Synthetic SKU</label>
+      <select id="sku_id" name="sku_id">
+        <option value="NX-101">NX-101 — SolarSmart Desk Lamp</option>
+        <option value="NX-204">NX-204 — AeroBrew Thermal Kettle</option>
+        <option value="NX-309">NX-309 — NordicWeave Travel Blanket</option>
+        <option value="NX-415">NX-415 — PureAir Compact Purifier</option>
+      </select>
+      <label for="demand_surge_pct">Demand Surge (%): <strong id="val_demand">40</strong>%</label>
+      <input type="range" id="demand_surge_pct" min="-30" max="200" value="40" oninput="document.getElementById('val_demand').textContent=this.value">
+      <label for="promo_discount_pct">Promo Discount (%): <strong id="val_promo">15</strong>%</label>
+      <input type="range" id="promo_discount_pct" min="0" max="60" value="15" oninput="document.getElementById('val_promo').textContent=this.value">
+      <label for="lead_time_days">Supplier Lead Time (days)</label>
+      <input type="number" id="lead_time_days" min="1" max="30" value="5">
+      <button type="submit">Run Inventory Simulation</button>
+    </form>
+    {% elif demo_meta.industry == "healthcare" %}
+    <form id="sim-form" onsubmit="runSimulation(event)">
+      <label for="incoming_urgent_cases">Incoming Urgent Cases: <strong id="val_urgent">3</strong></label>
+      <input type="range" id="incoming_urgent_cases" min="0" max="15" value="3" oninput="document.getElementById('val_urgent').textContent=this.value">
+      <label for="available_rooms">Available Clinic Rooms: <strong id="val_rooms">5</strong></label>
+      <input type="range" id="available_rooms" min="1" max="12" value="5" oninput="document.getElementById('val_rooms').textContent=this.value">
+      <label for="triage_strategy">Triage Strategy</label>
+      <select id="triage_strategy" name="triage_strategy">
+        <option value="balanced">Balanced (Acuity + Duration)</option>
+        <option value="severity_first">Severity First</option>
+        <option value="fast_track">Fast-Track Short Cases</option>
+      </select>
+      <button type="submit">Optimize Clinic Schedule</button>
+    </form>
+    {% elif demo_meta.industry == "finance" %}
+    <form id="sim-form" onsubmit="runSimulation(event)">
+      <label for="transaction_amount_usd">Synthetic Transaction Amount (USD)</label>
+      <input type="number" id="transaction_amount_usd" min="10" max="500000" step="100" value="12500">
+      <label for="velocity_per_hour">Velocity (txns/hour): <strong id="val_vel">6</strong></label>
+      <input type="range" id="velocity_per_hour" min="1" max="30" value="6" oninput="document.getElementById('val_vel').textContent=this.value">
+      <label class="checkbox-label">
+        <input type="checkbox" id="cross_border" checked> Cross-border corridor
+      </label>
+      <label for="risk_profile">Portfolio Mandate</label>
+      <select id="risk_profile" name="risk_profile">
+        <option value="conservative">Conservative</option>
+        <option value="balanced" selected>Balanced</option>
+        <option value="growth">Growth</option>
+      </select>
+      <button type="submit">Score Risk & Rebalance</button>
+    </form>
+    {% elif demo_meta.industry == "logistics" %}
+    <form id="sim-form" onsubmit="runSimulation(event)">
+      <label for="weather_severity">Weather Condition</label>
+      <select id="weather_severity" name="weather_severity">
+        <option value="clear">Clear</option>
+        <option value="rain" selected>Rain</option>
+        <option value="storm">Storm</option>
+      </select>
+      <label for="traffic_delay_min">Traffic Delay (min): <strong id="val_traffic">20</strong></label>
+      <input type="range" id="traffic_delay_min" min="0" max="120" value="20" oninput="document.getElementById('val_traffic').textContent=this.value">
+      <label for="active_vehicles">Active Fleet Vehicles: <strong id="val_veh">8</strong></label>
+      <input type="range" id="active_vehicles" min="1" max="25" value="8" oninput="document.getElementById('val_veh').textContent=this.value">
+      <label for="priority_stops">Extra Priority Stops</label>
+      <input type="number" id="priority_stops" min="0" max="40" value="12">
+      <button type="submit">Recalculate Fleet Routes</button>
+    </form>
+    {% elif demo_meta.industry == "agribusiness" %}
+    <form id="sim-form" onsubmit="runSimulation(event)">
+      <label for="plot_id">Synthetic Farm Plot</label>
+      <select id="plot_id" name="plot_id">
+        <option value="TALHAO-A1">TALHAO-A1 — Soybean Horizon-9</option>
+        <option value="TALHAO-B2">TALHAO-B2 — Arabica Verde Reserve</option>
+        <option value="TALHAO-C3">TALHAO-C3 — Corn Solis-4</option>
+        <option value="TALHAO-D4">TALHAO-D4 — Cane Aurora</option>
+      </select>
+      <label for="rainfall_mm">7-Day Rainfall (mm): <strong id="val_rain">20</strong></label>
+      <input type="range" id="rainfall_mm" min="0" max="200" value="20" oninput="document.getElementById('val_rain').textContent=this.value">
+      <label for="soil_moisture_pct">Soil Moisture (%): <strong id="val_moist">36</strong>%</label>
+      <input type="range" id="soil_moisture_pct" min="5" max="100" value="36" oninput="document.getElementById('val_moist').textContent=this.value">
+      <label for="temperature_c">Temperature (°C): <strong id="val_temp">31</strong>°C</label>
+      <input type="range" id="temperature_c" min="10" max="45" value="31" oninput="document.getElementById('val_temp').textContent=this.value">
+      <button type="submit">Forecast Harvest Yield</button>
+    </form>
+    {% endif %}
+  </section>
+
+  <section class="workbench-output">
+    <h3>Simulation Result</h3>
+    <div id="sim-result" class="sim-result">
+      <p class="note">Adjust parameters on the left and click the button to run a live synthetic simulation.</p>
+    </div>
+  </section>
+</div>
+
+<section class="live-state">
+  <h3>Baseline Synthetic Telemetry</h3>
+  <div id="baseline-table-wrap">
+    <p class="note">Loading baseline state from <code>{{ demo_meta.state_endpoint }}</code>…</p>
+  </div>
+</section>
+
+<script>
+  const INDUSTRY = "{{ demo_meta.industry }}";
+  const STATE_URL = "{{ demo_meta.state_endpoint }}";
+  const SIM_URL = "{{ demo_meta.simulate_endpoint }}";
+
+  function badgeClass(level) {
+    if (['CRITICAL', 'BLOCK', 'DELAYED', 'HIGH', 'URGENT'].includes(level)) return 'badge badge-blocked';
+    if (['MEDIUM', 'REVIEW', 'AT_RISK', 'WATCH', 'STRESS', 'PRIORITY'].includes(level)) return 'badge badge-warn';
+    return 'badge badge-pass';
+  }
+
+  function renderBaseline(data) {
+    const wrap = document.getElementById('baseline-table-wrap');
+    if (INDUSTRY === 'retail') {
+      const rows = data.skus.map(s =>
+        `<tr><td><code>${s.sku_id}</code></td><td>${s.name}</td><td>${s.current_stock}</td><td>${s.daily_demand}/day</td><td>${s.days_of_cover}d</td><td><span class="${badgeClass(s.risk_level)}">${s.risk_level}</span></td></tr>`
+      ).join('');
+      wrap.innerHTML = `<table class="data-table"><thead><tr><th>SKU</th><th>Product</th><th>Stock</th><th>Demand</th><th>Cover</th><th>Risk</th></tr></thead><tbody>${rows}</tbody></table>`;
+    } else if (INDUSTRY === 'healthcare') {
+      const rows = data.queue.map(q =>
+        `<tr><td><code>${q.case_id}</code></td><td>${q.fictional_patient}</td><td>${q.department}</td><td><span class="${badgeClass(q.acuity)}">${q.acuity}</span></td><td>${q.estimated_minutes} min</td><td>${q.assigned_room}</td></tr>`
+      ).join('');
+      wrap.innerHTML = `<p class="note">Unit: <strong>${data.clinic_unit}</strong> • Baseline Wait: <strong>${data.baseline_avg_wait_min} min</strong></p><table class="data-table"><thead><tr><th>Case</th><th>Synthetic Patient</th><th>Department</th><th>Acuity</th><th>Est.</th><th>Room</th></tr></thead><tbody>${rows}</tbody></table>`;
+    } else if (INDUSTRY === 'finance') {
+      const rows = data.recent_transactions.map(t =>
+        `<tr><td><code>${t.txn_id}</code></td><td>${t.fictional_merchant}</td><td>${t.channel}</td><td>$${t.amount_usd.toLocaleString()}</td><td><span class="${badgeClass(t.risk_band)}">${t.risk_band}</span></td></tr>`
+      ).join('');
+      wrap.innerHTML = `<table class="data-table"><thead><tr><th>Ref</th><th>Fictional Merchant</th><th>Channel</th><th>Amount</th><th>Band</th></tr></thead><tbody>${rows}</tbody></table>`;
+    } else if (INDUSTRY === 'logistics') {
+      const rows = data.active_routes.map(r =>
+        `<tr><td><code>${r.route_id}</code></td><td>${r.zone}</td><td>${r.stops}</td><td>${r.eta_minutes} min</td><td><span class="${badgeClass(r.sla_status)}">${r.sla_status}</span></td></tr>`
+      ).join('');
+      wrap.innerHTML = `<p class="note">Hub: <strong>${data.hub_name}</strong> • Baseline SLA: <strong>${data.baseline_sla_pct}%</strong></p><table class="data-table"><thead><tr><th>Route</th><th>Zone</th><th>Stops</th><th>ETA</th><th>SLA</th></tr></thead><tbody>${rows}</tbody></table>`;
+    } else if (INDUSTRY === 'agribusiness') {
+      const rows = data.plots.map(p =>
+        `<tr><td><code>${p.plot_id}</code></td><td>${p.crop_variety}</td><td>${p.area_hectares} ha</td><td>${p.soil_moisture_pct}%</td><td>${p.temperature_c}°C</td><td>${p.baseline_yield_tons_ha} t/ha</td><td><span class="${badgeClass(p.stress_index)}">${p.stress_index}</span></td></tr>`
+      ).join('');
+      wrap.innerHTML = `<table class="data-table"><thead><tr><th>Plot</th><th>Crop</th><th>Area</th><th>Moisture</th><th>Temp</th><th>Baseline Yield</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+  }
+
+  function buildPayload() {
+    if (INDUSTRY === 'retail') {
+      return {
+        sku_id: document.getElementById('sku_id').value,
+        demand_surge_pct: parseInt(document.getElementById('demand_surge_pct').value, 10),
+        promo_discount_pct: parseInt(document.getElementById('promo_discount_pct').value, 10),
+        lead_time_days: parseInt(document.getElementById('lead_time_days').value, 10),
+      };
+    }
+    if (INDUSTRY === 'healthcare') {
+      return {
+        incoming_urgent_cases: parseInt(document.getElementById('incoming_urgent_cases').value, 10),
+        available_rooms: parseInt(document.getElementById('available_rooms').value, 10),
+        triage_strategy: document.getElementById('triage_strategy').value,
+      };
+    }
+    if (INDUSTRY === 'finance') {
+      return {
+        transaction_amount_usd: parseFloat(document.getElementById('transaction_amount_usd').value),
+        velocity_per_hour: parseInt(document.getElementById('velocity_per_hour').value, 10),
+        cross_border: document.getElementById('cross_border').checked,
+        risk_profile: document.getElementById('risk_profile').value,
+      };
+    }
+    if (INDUSTRY === 'logistics') {
+      return {
+        weather_severity: document.getElementById('weather_severity').value,
+        traffic_delay_min: parseInt(document.getElementById('traffic_delay_min').value, 10),
+        active_vehicles: parseInt(document.getElementById('active_vehicles').value, 10),
+        priority_stops: parseInt(document.getElementById('priority_stops').value, 10),
+      };
+    }
+    return {
+      plot_id: document.getElementById('plot_id').value,
+      rainfall_mm: parseFloat(document.getElementById('rainfall_mm').value),
+      soil_moisture_pct: parseFloat(document.getElementById('soil_moisture_pct').value),
+      temperature_c: parseFloat(document.getElementById('temperature_c').value),
+    };
+  }
+
+  function renderSimulation(data) {
+    const out = document.getElementById('sim-result');
+    if (INDUSTRY === 'retail') {
+      out.innerHTML = `
+        <div class="kpi-row">
+          <div class="kpi"><span class="kpi-label">Days to Stockout</span><strong>${data.days_until_stockout}d</strong></div>
+          <div class="kpi"><span class="kpi-label">Risk</span><span class="${badgeClass(data.risk_level)}">${data.risk_level}</span></div>
+          <div class="kpi"><span class="kpi-label">Reorder Qty</span><strong>${data.recommended_reorder_units}</strong></div>
+          <div class="kpi"><span class="kpi-label">7d Revenue</span><strong>$${data.projected_7d_revenue_usd.toLocaleString()}</strong></div>
+        </div>
+        <p class="insight-box">${data.executive_insight}</p>
+        <p class="note">Engine: <code>${data.insight_source}</code> • Guardrail verified</p>`;
+    } else if (INDUSTRY === 'healthcare') {
+      out.innerHTML = `
+        <div class="kpi-row">
+          <div class="kpi"><span class="kpi-label">Projected Wait</span><strong>${data.projected_avg_wait_min} min</strong></div>
+          <div class="kpi"><span class="kpi-label">Delta</span><strong>${data.wait_time_delta_min > 0 ? '+' : ''}${data.wait_time_delta_min} min</strong></div>
+          <div class="kpi"><span class="kpi-label">Room Utilization</span><strong>${data.room_utilization_pct}%</strong></div>
+          <div class="kpi"><span class="kpi-label">Queue Size</span><strong>${data.optimized_queue.length}</strong></div>
+        </div>
+        <p class="insight-box">${data.operational_guidance}</p>
+        <p class="note">Engine: <code>${data.insight_source}</code> • Guardrail verified</p>`;
+    } else if (INDUSTRY === 'finance') {
+      const sigs = data.triggered_signals.map(s => `<li>${s}</li>`).join('');
+      const port = data.recommended_portfolio.map(p => `<li>${p.asset_class}: <strong>${p.allocation_pct}%</strong></li>`).join('');
+      out.innerHTML = `
+        <div class="kpi-row">
+          <div class="kpi"><span class="kpi-label">Fraud Score</span><strong>${data.fraud_risk_score}/100</strong></div>
+          <div class="kpi"><span class="kpi-label">Decision</span><span class="${badgeClass(data.decision)}">${data.decision}</span></div>
+        </div>
+        <h4>Triggered Risk Signals</h4><ul class="cap-list">${sigs}</ul>
+        <h4>Recommended Synthetic Portfolio</h4><ul class="cap-list">${port}</ul>
+        <p class="insight-box">${data.compliance_note}</p>`;
+    } else if (INDUSTRY === 'logistics') {
+      const acts = data.dispatch_actions.map(a => `<li>${a}</li>`).join('');
+      out.innerHTML = `
+        <div class="kpi-row">
+          <div class="kpi"><span class="kpi-label">Projected SLA</span><strong>${data.projected_sla_pct}%</strong></div>
+          <div class="kpi"><span class="kpi-label">Distance Saved</span><strong>${data.estimated_distance_saved_pct}%</strong></div>
+        </div>
+        <h4>Dispatch Actions</h4><ul class="cap-list">${acts}</ul>
+        <p class="insight-box">${data.executive_insight}</p>`;
+    } else if (INDUSTRY === 'agribusiness') {
+      out.innerHTML = `
+        <div class="kpi-row">
+          <div class="kpi"><span class="kpi-label">Projected Yield</span><strong>${data.projected_yield_tons_ha} t/ha</strong></div>
+          <div class="kpi"><span class="kpi-label">Yield Delta</span><strong>${data.yield_delta_pct > 0 ? '+' : ''}${data.yield_delta_pct}%</strong></div>
+          <div class="kpi"><span class="kpi-label">Water Stress</span><span class="${badgeClass(data.water_stress_index)}">${data.water_stress_index}</span></div>
+          <div class="kpi"><span class="kpi-label">Irrigation</span><strong>${data.recommended_irrigation_mm} mm</strong></div>
+        </div>
+        <p class="insight-box">${data.harvest_alert}</p>`;
+    }
+  }
+
+  async function loadBaseline() {
+    try {
+      const resp = await fetch(STATE_URL);
+      const data = await resp.json();
+      renderBaseline(data);
+    } catch (_err) {
+      document.getElementById('baseline-table-wrap').innerHTML = '<p class="note">Could not load baseline state.</p>';
+    }
+  }
+
+  async function runSimulation(event) {
+    event.preventDefault();
+    const out = document.getElementById('sim-result');
+    out.innerHTML = '<p class="note">Running simulation…</p>';
+    try {
+      const resp = await fetch(SIM_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(buildPayload()),
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        out.innerHTML = `<p class="note"><span class="badge badge-blocked">ERROR</span> ${data.detail || 'Validation failed'}</p>`;
+        return;
+      }
+      renderSimulation(data);
+    } catch (_err) {
+      out.innerHTML = '<p class="note"><span class="badge badge-error">⚠</span> Simulation endpoint unreachable.</p>';
+    }
+  }
+
+  loadBaseline();
+</script>
+{% endblock %}
