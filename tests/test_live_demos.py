@@ -12,9 +12,12 @@ async def test_live_catalog_returns_all_five_industries():
         resp = await ac.get("/api/v1/live/catalog")
     assert resp.status_code == 200
     body = resp.json()
-    assert body["synthetic_only"] is True
-    industries = {item["industry"] for item in body["demos"]}
+    assert isinstance(body, list)
+    assert len(body) == 5
+    industries = {item["industry_id"] for item in body}
     assert industries == {"retail", "healthcare", "finance", "logistics", "agribusiness"}
+    for item in body:
+        assert item["synthetic_only"] is True
 
 
 @pytest.mark.asyncio

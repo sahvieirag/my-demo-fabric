@@ -12,7 +12,6 @@ from app.models.live_demos import (
     HealthcareSimulateRequest,
     HealthcareSimulateResponse,
     HealthcareStateResponse,
-    LiveDemoCatalogResponse,
     LogisticsSimulateRequest,
     LogisticsSimulateResponse,
     LogisticsStateResponse,
@@ -24,11 +23,6 @@ from app.services import live_demos as svc
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/live", tags=["live-demos"])
-
-
-@router.get("/catalog", response_model=LiveDemoCatalogResponse)
-async def live_catalog() -> LiveDemoCatalogResponse:
-    return svc.get_live_catalog()
 
 
 @router.get("/retail/state", response_model=RetailStateResponse)

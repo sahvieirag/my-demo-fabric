@@ -4,6 +4,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
+from app.routers.live_catalog import LIVE_DESCRIPTORS
 from app.services import live_demos as live_svc
 
 logger = logging.getLogger(__name__)
@@ -21,11 +22,10 @@ async def index(request: Request) -> HTMLResponse:
     except Exception as exc:  # noqa: BLE001
         logger.warning("Firestore list failed on UI index: %s", exc)
         demos = []
-    live_catalog = live_svc.get_live_catalog().demos
     return templates.TemplateResponse(
         request,
         "index.html",
-        {"industries": INDUSTRIES, "demos": demos, "live_demos": live_catalog},
+        {"industries": INDUSTRIES, "demos": demos, "live_demos": LIVE_DESCRIPTORS},
     )
 
 

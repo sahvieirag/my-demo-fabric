@@ -12,17 +12,12 @@
     {% for item in live_demos %}
     <article class="demo-card">
       <div class="card-top">
-        <span class="industry-pill">{{ item.industry }}</span>
+        <span class="industry-pill">{{ item.display_name }}</span>
         <span class="company-tag">{{ item.fictional_company }}</span>
       </div>
-      <h3>{{ item.title }}</h3>
-      <p class="card-headline">{{ item.headline }}</p>
-      <ul class="cap-list">
-        {% for cap in item.capabilities %}
-        <li>{{ cap }}</li>
-        {% endfor %}
-      </ul>
-      <a class="btn-launch" href="{{ item.live_url }}">Launch Live Demo →</a>
+      <h3>{{ item.display_name }} Live Demo</h3>
+      <p class="card-headline">{{ item.description }}</p>
+      <a class="btn-launch" href="{{ item.demo_url }}" aria-label="Launch {{ item.fictional_company }} live demo">Launch Live Demo →</a>
     </article>
     {% endfor %}
   </div>
