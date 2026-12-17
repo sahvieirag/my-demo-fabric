@@ -2,6 +2,96 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+# ---------------------------------------------------------------------------
+# Base live-demo state model and per-industry typed subclasses
+# ---------------------------------------------------------------------------
+
+
+class LiveDemoState(BaseModel):
+    """Base class for per-industry live demo state snapshots."""
+
+    synthetic_only: bool = True
+    fictional_company: str
+
+
+class RetailLiveState(LiveDemoState):
+    store_count: int = 142
+    sku_count: int = 48500
+    demand_forecast_accuracy: float = 0.91
+    low_stock_alerts: int = 23
+    top_demand_category: str = "Home & Garden"
+    synthetic_personas: list[str] = [
+        "Priya Nair – Head of Merchandising",
+        "Carlos Vega – Inventory Analyst",
+    ]
+
+
+class HealthcareLiveState(LiveDemoState):
+    active_patients: int = 312
+    beds_available: int = 47
+    avg_wait_minutes: int = 34
+    scheduled_today: int = 189
+    critical_alerts: int = 2
+    synthetic_personas: list[str] = [
+        "Dr. Amara Osei – Chief of Patient Flow",
+        "Lena Hoffmann – Scheduling Coordinator",
+    ]
+
+
+class FinanceLiveState(LiveDemoState):
+    portfolio_value_m: float = 2340.5
+    active_positions: int = 87
+    fraud_alerts_today: int = 3
+    risk_score: float = 0.23
+    top_sector: str = "Synthetic Tech Index"
+    synthetic_personas: list[str] = [
+        "Sofia Andrade – Head of Risk",
+        "James Okafor – Fraud Analyst",
+    ]
+
+
+class LogisticsLiveState(LiveDemoState):
+    active_routes: int = 58
+    vehicles_in_fleet: int = 203
+    on_time_rate: float = 0.94
+    delayed_shipments: int = 11
+    avg_route_minutes: int = 47
+    synthetic_personas: list[str] = [
+        "Marco Ferreira – Fleet Operations Director",
+        "Yuki Tanaka – Route Optimization Lead",
+    ]
+
+
+class AgribusinessLiveState(LiveDemoState):
+    monitored_hectares: int = 18400
+    active_sensors: int = 2310
+    soil_moisture_avg: float = 0.42
+    harvest_forecast_tons: int = 8740
+    crop_stress_alerts: int = 7
+    synthetic_personas: list[str] = [
+        "Valentina Ríos – Field Operations Director",
+        "Mateo Sandoval – Data Agronomist",
+    ]
+
+
+# ---------------------------------------------------------------------------
+# Unified scenario simulate schema
+# ---------------------------------------------------------------------------
+
+
+class ScenarioSimulateRequest(BaseModel):
+    scenario: str
+    parameters: dict = Field(default_factory=dict)
+
+
+class ScenarioSimulateResponse(BaseModel):
+    industry_id: str
+    scenario: str
+    result_summary: str
+    scenario_steps: list[str]
+    synthetic_only: bool = True
+    fictional_company: str
+
 
 class LiveDemoCatalogItem(BaseModel):
     industry: str

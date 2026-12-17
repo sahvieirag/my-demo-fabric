@@ -1,27 +1,25 @@
 from app.models.live_demos import (
+    AgribusinessLiveState,
     AgribusinessSimulateRequest,
     AgribusinessSimulateResponse,
-    AgribusinessStateResponse,
     ClinicQueueItem,
     DeliveryRoute,
-    FarmPlot,
+    FinanceLiveState,
     FinanceSimulateRequest,
     FinanceSimulateResponse,
-    FinanceStateResponse,
+    HealthcareLiveState,
     HealthcareSimulateRequest,
     HealthcareSimulateResponse,
-    HealthcareStateResponse,
     LiveDemoCatalogItem,
     LiveDemoCatalogResponse,
+    LogisticsLiveState,
     LogisticsSimulateRequest,
     LogisticsSimulateResponse,
-    LogisticsStateResponse,
     PortfolioSlice,
+    RetailLiveState,
     RetailSimulateRequest,
     RetailSimulateResponse,
-    RetailSku,
-    RetailStateResponse,
-    SyntheticTransaction,
+    ScenarioSimulateResponse,
 )
 from app.services import gemini, guardrail
 
@@ -143,23 +141,8 @@ def _retail_risk(days_cover: float, lead_time: int = 5) -> str:
     return "LOW"
 
 
-def get_retail_state() -> RetailStateResponse:
-    skus = []
-    for raw in _RETAIL_SKUS:
-        days_cover = round(raw["current_stock"] / raw["daily_demand"], 1)
-        skus.append(
-            RetailSku(
-                **raw,
-                days_of_cover=days_cover,
-                risk_level=_retail_risk(days_cover),
-            )
-        )
-    resp = RetailStateResponse(
-        fictional_company="Nexus Retail Group",
-        store_region="Metro North Distribution Cluster",
-        skus=skus,
-        synthetic_only=True,
-    )
+def get_retail_state() -> RetailLiveState:
+    resp = RetailLiveState(fictional_company="Nexus Retail Group")
     _enforce_guardrail(resp.model_dump())
     return resp
 
@@ -263,16 +246,8 @@ _BASE_CLINIC_QUEUE: list[dict] = [
 _BASELINE_WAIT_MIN = 28.0
 
 
-def get_healthcare_state() -> HealthcareStateResponse:
-    queue = [ClinicQueueItem(**item) for item in _BASE_CLINIC_QUEUE]
-    resp = HealthcareStateResponse(
-        fictional_company="ClearPath Medical Systems",
-        clinic_unit="Harborview Outpatient Pavilion",
-        baseline_avg_wait_min=_BASELINE_WAIT_MIN,
-        total_rooms=6,
-        queue=queue,
-        synthetic_only=True,
-    )
+def get_healthcare_state() -> HealthcareLiveState:
+    resp = HealthcareLiveState(fictional_company="ClearPath Medical Systems")
     _enforce_guardrail(resp.model_dump())
     return resp
 
@@ -392,14 +367,8 @@ _PORTFOLIOS: dict[str, list[dict]] = {
 }
 
 
-def get_finance_state() -> FinanceStateResponse:
-    resp = FinanceStateResponse(
-        fictional_company="Meridian Capital Partners",
-        desk_name="Synthetic Risk & Treasury Desk",
-        recent_transactions=[SyntheticTransaction(**t) for t in _FINANCE_TXNS],
-        baseline_portfolio=[PortfolioSlice(**p) for p in _PORTFOLIOS["balanced"]],
-        synthetic_only=True,
-    )
+def get_finance_state() -> FinanceLiveState:
+    resp = FinanceLiveState(fictional_company="Meridian Capital Partners")
     _enforce_guardrail(resp.model_dump())
     return resp
 
@@ -478,14 +447,8 @@ _BASE_ROUTES: list[dict] = [
 ]
 
 
-def get_logistics_state() -> LogisticsStateResponse:
-    resp = LogisticsStateResponse(
-        fictional_company="SwiftRoute Solutions",
-        hub_name="Central Metro Cross-Dock",
-        baseline_sla_pct=96.5,
-        active_routes=[DeliveryRoute(**r) for r in _BASE_ROUTES],
-        synthetic_only=True,
-    )
+def get_logistics_state() -> LogisticsLiveState:
+    resp = LogisticsLiveState(fictional_company="SwiftRoute Solutions")
     _enforce_guardrail(resp.model_dump())
     return resp
 
@@ -603,17 +566,8 @@ def _agro_stress(moisture: float, temp: float) -> str:
     return "OPTIMAL"
 
 
-def get_agribusiness_state() -> AgribusinessStateResponse:
-    plots = [
-        FarmPlot(**p, stress_index=_agro_stress(p["soil_moisture_pct"], p["temperature_c"]))
-        for p in _FARM_PLOTS
-    ]
-    resp = AgribusinessStateResponse(
-        fictional_company="AgroVerde Horizonte",
-        cooperative_region="Cerrado Sul Synthetic Cooperative",
-        plots=plots,
-        synthetic_only=True,
-    )
+def get_agribusiness_state() -> AgribusinessLiveState:
+    resp = AgribusinessLiveState(fictional_company="AgroVerde Horizonte")
     _enforce_guardrail(resp.model_dump())
     return resp
 
@@ -660,6 +614,159 @@ def simulate_agribusiness(req: AgribusinessSimulateRequest) -> AgribusinessSimul
         harvest_alert=alert,
         insight_source=source,
         synthetic_only=True,
+    )
+    _enforce_guardrail(resp.model_dump())
+    return resp
+
+
+# ---------------------------------------------------------------------------
+# Unified scenario-based simulate
+# ---------------------------------------------------------------------------
+
+_COMPANY_BY_INDUSTRY: dict[str, str] = {
+    "retail": "Nexus Retail Group",
+    "healthcare": "ClearPath Medical Systems",
+    "finance": "Meridian Capital Partners",
+    "logistics": "SwiftRoute Solutions",
+    "agribusiness": "AgroVerde Horizonte",
+}
+
+_SCENARIO_STEPS: dict[str, dict[str, list[str]]] = {
+    "retail": {
+        "demand_spike": [
+            "Analyze demand surge signals across 142 synthetic Nexus Retail Group stores",
+            "Identify top 5 at-risk SKUs using the demand-surge forecast model",
+            "Calculate emergency reorder quantities with 7-day safety buffer",
+            "Issue purchase orders to synthetic supplier network",
+        ],
+        "seasonal_restock": [
+            "Pull seasonal demand curves from synthetic historical dataset",
+            "Flag 23 low-stock SKUs in Home & Garden category",
+            "Generate store-level replenishment plan across Metro North cluster",
+            "Schedule inbound logistics with synthetic 3PL partner",
+        ],
+        "overstock_clearance": [
+            "Identify overstock positions with days-of-cover above 60-day threshold",
+            "Model markdown elasticity for 48,500 SKU synthetic catalogue",
+            "Issue clearance pricing recommendations to fictional merchandising team",
+            "Project clearance revenue uplift and margin impact",
+        ],
+    },
+    "healthcare": {
+        "surge_response": [
+            "Activate Harborview Outpatient Pavilion surge protocol for 312 active synthetic patients",
+            "Reallocate beds across 47 available capacity units using severity-first triage",
+            "Notify Dr. Amara Osei and scheduling team of incoming surge volume",
+            "Open 2 rapid-triage rooms and adjust estimated wait from 34 to 22 minutes",
+        ],
+        "elective_scheduling": [
+            "Review 189 scheduled procedures for today across synthetic care units",
+            "Identify 12 elective slots eligible for optimization using balanced triage algorithm",
+            "Rebalance department workload to reduce critical alert backlog",
+            "Generate optimized synthetic schedule for Lena Hoffmann Scheduling Coordinator",
+        ],
+        "discharge_optimization": [
+            "Flag 18 synthetic patients in final discharge review stage",
+            "Coordinate with Orthopedic and Cardiology units to accelerate discharge workflow",
+            "Free bed capacity ahead of projected afternoon admission surge",
+            "Update synthetic bed availability dashboard and notify triage team",
+        ],
+    },
+    "finance": {
+        "fraud_detection": [
+            "Score 3 flagged synthetic transactions against Meridian Capital Partners fraud baseline",
+            "Apply velocity, cross-border, and amount risk signals via deterministic scoring",
+            "Escalate high-risk TXN-M903 (risk band: HIGH) to James Okafor Fraud Analyst",
+            "Issue synthetic block decision and log audit trail with zero real PII",
+        ],
+        "portfolio_rebalance": [
+            "Pull synthetic portfolio snapshot: $2,340.5M across 87 active positions",
+            "Assess drift from Synthetic Tech Index benchmark allocation under risk score 0.23",
+            "Calculate rebalancing orders for Sofia Andrade Head of Risk approval",
+            "Execute synthetic trade instructions across fictional asset classes",
+        ],
+        "stress_test": [
+            "Apply 3 synthetic macroeconomic stress scenarios to $2,340.5M portfolio",
+            "Model tail-risk impact on Sovereign Fixed Income and Global Equities Index",
+            "Generate VAR and expected shortfall estimates for synthetic risk reporting",
+            "Produce board-ready stress test summary with zero real market data",
+        ],
+    },
+    "logistics": {
+        "route_reoptimize": [
+            "Ingest real-time traffic data for 58 active synthetic SwiftRoute Solutions corridors",
+            "Apply rerouting algorithm across 203 fleet vehicles in Metro Cross-Dock",
+            "Prioritize 11 delayed shipments using dynamic stop resequencing",
+            "Update estimated arrival windows with 94% on-time SLA objective",
+        ],
+        "fleet_surge": [
+            "Activate 8 reserve vehicles from Central Metro Cross-Dock for surge demand",
+            "Assign priority stops across extended fleet of 211 synthetic units",
+            "Rebalance route loads to maintain average 47-minute route time",
+            "Alert Marco Ferreira Fleet Operations Director to surge disposition",
+        ],
+        "delay_mitigation": [
+            "Identify 11 delayed shipments breaching SLA threshold in Southbay Docks zone",
+            "Calculate recovery options: express rerouting vs partner carrier handoff",
+            "Dispatch Yuki Tanaka Route Optimization Lead to coordinate recovery action",
+            "Issue customer-facing ETAs for affected synthetic delivery recipients",
+        ],
+    },
+    "agribusiness": {
+        "irrigation_optimize": [
+            "Pull soil moisture telemetry from 2,310 active sensors across 18,400 hectares",
+            "Identify 7 plots with crop stress index above WATCH threshold",
+            "Calculate precision irrigation volume per plot using synthetic moisture model",
+            "Issue pivot irrigation commands via AgroVerde Horizonte control system",
+        ],
+        "harvest_forecast": [
+            "Aggregate harvest forecast signals from synthetic NDVI and weather datasets",
+            "Project 8,740 synthetic tons harvest across cooperative region",
+            "Adjust forecast for soil moisture average of 42% across monitored plots",
+            "Generate logistics plan for Valentina Rios Field Operations Director review",
+        ],
+        "pest_risk_scan": [
+            "Cross-reference synthetic sensor data with seasonal pest pressure index",
+            "Flag 3 high-risk plots in Cerrado Sul Synthetic Cooperative for early intervention",
+            "Recommend targeted synthetic biopesticide application schedule",
+            "Alert Mateo Sandoval Data Agronomist for precision agronomy intervention",
+        ],
+    },
+}
+
+_FALLBACK_STEPS = [
+    "Analyzing synthetic scenario data",
+    "Applying simulation logic",
+    "Generating AI-powered recommendations",
+    "Producing synthetic scenario report",
+]
+
+
+def simulate_live_scenario(industry: str, scenario: str) -> ScenarioSimulateResponse:
+    """Unified scenario-based simulation returning ScenarioSimulateResponse."""
+    fictional_company = _COMPANY_BY_INDUSTRY[industry]
+    steps = _SCENARIO_STEPS.get(industry, {}).get(scenario, _FALLBACK_STEPS)
+    fallback_summary = (
+        f"{fictional_company} executed synthetic scenario '{scenario}' across "
+        f"{len(steps)} action steps. All entities, data, and outcomes are entirely fictional."
+    )
+    try:
+        summary, _source = gemini.generate_live_insight(
+            industry=industry,
+            company=fictional_company,
+            context_summary=f"scenario={scenario}, steps={len(steps)}",
+            fallback_insight=fallback_summary,
+        )
+    except Exception:  # noqa: BLE001
+        summary = fallback_summary
+
+    resp = ScenarioSimulateResponse(
+        industry_id=industry,
+        scenario=scenario,
+        result_summary=summary,
+        scenario_steps=steps,
+        synthetic_only=True,
+        fictional_company=fictional_company,
     )
     _enforce_guardrail(resp.model_dump())
     return resp
